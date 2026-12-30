@@ -26,9 +26,21 @@
 </div></section></main><footer><div class="wrap">Extracted from Rav Singh’s Counterfactual Chaining teaching lab. The simulated worlds are generated locally from the displayed demo seed. No data is uploaded or stored.</div></footer>
 <script>
 'use strict';
+// BEGIN INLINE SIMULATION
 const H=[.1,.05,.025,.0125,.00625], SIG=[0,1e-5,1e-4,1e-3,1e-2], SIGTEXT=['0','10⁻⁵','10⁻⁴','10⁻³','10⁻²'], R=.5;
+const norm=x=>Math.hypot(...x), add=(a,b)=>a.map((v,i)=>v+b[i]), sub=(a,b)=>a.map((v,i)=>v-b[i]);
+function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+function gaussian(g){return Math.sqrt(-2*Math.log(Math.max(g(),1e-12)))*Math.cos(2*Math.PI*g())}
+function signal(g){const terms=Array.from({length:16},()=>[2*Math.PI*(.05+.95*g()),2*Math.PI*g()]);return t=>.5*Math.sqrt(2/16)*terms.reduce((s,[w,p])=>s+Math.sin(w*t+p),0)}
+function rk(s,t,h,a,d,cubic){let f=(q,tt)=>[q[1],-q[1]-q[0]-cubic*q[0]**3+a+d(tt)], k1=f(s,t),k2=f(s.map((v,i)=>v+h*k1[i]/2),t+h/2),k3=f(s.map((v,i)=>v+h*k2[i]/2),t+h/2),k4=f(s.map((v,i)=>v+h*k3[i]),t+h);return s.map((v,i)=>v+h*(k1[i]+2*k2[i]+2*k3[i]+k4[i])/6)}
+const zero=()=>0;
+function compute(lab){let g=rng(lab.seed),a=signal(g),d=signal(g),nRng=rng(lab.seed^0x2b19c34d),fine=H[4],dt=fine/8;let x=[0,0],y;let truth=[],cf=[];let burn=50/dt,total=2/dt; // integer indexed avoids drifting across action switches
+for(let j=-burn;j<total;j++){let t=j*dt;if(j>=-128 && j%8===0)truth.push(x.slice());if(j===0)y=x.slice();if(j>=0&&j%8===0)cf.push(y.slice());let u=a(Math.floor(j/128)*.1);x=rk(x,t,dt,u,d,lab.cubic);if(j>=0)y=rk(y,t,dt,u+(j<1280?lab.push:0),d,lab.cubic)}truth.push(x);cf.push(y);
+let observed=truth.map(s=>s[0]+gaussian(nRng)*SIG[lab.ni]*R);let stride=2**(4-lab.hi),h=H[lab.hi],N=16/stride+1,K=320/stride;let t=[],xx=[],yy=[],obs=[],aV=[],bV=[],fit=[],recs=[],ests=[],D=[],delta=[],errs=[];let prevD=[0,0];for(let i=0;i<=K;i++){let fi=16+i*stride,tNow=i*h;t.push(tNow);xx.push(truth[fi]);yy.push(cf[i*stride]);obs.push(observed[fi]);let va=(observed[fi]-observed[fi-stride])/h;let times=[],vals=[];for(let j=N-1;j>=0;j--){times.push(-j*h);vals.push(observed[fi-j*stride])}let mt=-.05,mp=vals.reduce((s,v)=>s+v,0)/N;let vb=times.reduce((s,tt,j)=>s+(tt-mt)*vals[j],0)/times.reduce((s,tt)=>s+(tt-mt)**2,0);aV.push(va);bV.push(vb);fit.push({times,vals,intercept:mp-vb*mt});let xr=[observed[fi],lab.arm==='A'?va:vb];recs.push(xr);D.push(prevD);delta.push(sub(yy[i],xx[i]));ests.push(add(xr,prevD));errs.push({r:sub(xr,xx[i]),s:sub(prevD,delta[i]),e:sub(ests[i],yy[i])});if(i<K){let u=a(Math.floor(i*stride/16)*.1);prevD=sub(rk(add(xr,prevD),tNow,h,u+(i*stride<160?lab.push:0),zero,lab.cubic),rk(xr,tNow,h,u,zero,lab.cubic))}}
+return{t,xx,yy,obs,aV,bV,fit,recs,ests,D,delta,errs,truth,observed,stride,h,N,K,a,d};}
+// END INLINE SIMULATION
 const C={blue:'#82aaff',teal:'#6ce5ce',orange:'#ffac76',pink:'#ff8eaa',muted:'#a5bbc6',yellow:'#f0d283',line:'#2a4050',text:'#edf4f6'};
-const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), fmt=(x,d=3)=>x===0?'0':Math.abs(x)<.001||Math.abs(x)>=1000?x.toExponential(d-1):Number(x.toPrecision(d)).toString(), signed=(x,d=3)=>(x>0?'+':'')+x.toFixed(d), norm=x=>Math.hypot(...x), add=(a,b)=>a.map((v,i)=>v+b[i]), sub=(a,b)=>a.map((v,i)=>v-b[i]);
+const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), fmt=(x,d=3)=>x===0?'0':Math.abs(x)<.001||Math.abs(x)>=1000?x.toExponential(d-1):Number(x.toPrecision(d)).toString(), signed=(x,d=3)=>(x>0?'+':'')+x.toFixed(d);
 const ns='http://www.w3.org/2000/svg';
 function el(tag,attrs={},txt){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs)) e.setAttribute(k,v);if(txt!==undefined)e.textContent=txt;return e;}
 function put(svg,tag,attrs,txt){let e=el(tag,attrs,txt);svg.appendChild(e);return e;}
@@ -44,17 +56,8 @@ function legend(items){return items.map(([name,col,dash])=>`<span><i class="line
 function group(id,value,cb){const root=$(id);root.querySelectorAll('button[data-value]').forEach(b=>{b.addEventListener('click',()=>{setGroup(id,b.dataset.value);cb(b.dataset.value)})});setGroup(id,value)}
 function setGroup(id,value){$(id).querySelectorAll('button[data-value]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===String(value))))}
 let lab={component:0,hi:4,ni:4,arm:'A',push:.5,cubic:1,seed:42,idx:320,metric:0,playing:false};let sim=null,raf=0,lastFrame=0,lastProgress=0;
-function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
-function gaussian(g){return Math.sqrt(-2*Math.log(Math.max(g(),1e-12)))*Math.cos(2*Math.PI*g())}
-function signal(g){const terms=Array.from({length:16},()=>[2*Math.PI*(.05+.95*g()),2*Math.PI*g()]);return t=>.5*Math.sqrt(2/16)*terms.reduce((s,[w,p])=>s+Math.sin(w*t+p),0)}
-function rk(s,t,h,a,d,cubic){let f=(q,tt)=>[q[1],-q[1]-q[0]-cubic*q[0]**3+a+d(tt)], k1=f(s,t),k2=f(s.map((v,i)=>v+h*k1[i]/2),t+h/2),k3=f(s.map((v,i)=>v+h*k2[i]/2),t+h/2),k4=f(s.map((v,i)=>v+h*k3[i]),t+h);return s.map((v,i)=>v+h*(k1[i]+2*k2[i]+2*k3[i]+k4[i])/6)}
-const zero=()=>0;
-function compute(){let g=rng(lab.seed),a=signal(g),d=signal(g),nRng=rng(lab.seed^0x2b19c34d),fine=H[4],dt=fine/8;let x=[0,0],y;let truth=[],cf=[];let burn=50/dt,total=2/dt; // integer indexed avoids drifting across action switches
-for(let j=-burn;j<total;j++){let t=j*dt;if(j>=-128 && j%8===0)truth.push(x.slice());if(j===0)y=x.slice();if(j>=0&&j%8===0)cf.push(y.slice());let u=a(Math.floor(j/128)*.1);x=rk(x,t,dt,u,d,lab.cubic);if(j>=0)y=rk(y,t,dt,u+(j<1280?lab.push:0),d,lab.cubic)}truth.push(x);cf.push(y);
-let observed=truth.map(s=>s[0]+gaussian(nRng)*SIG[lab.ni]*R);let stride=2**(4-lab.hi),h=H[lab.hi],N=16/stride+1,K=320/stride;let t=[],xx=[],yy=[],obs=[],aV=[],bV=[],fit=[],recs=[],ests=[],D=[],delta=[],errs=[];let prevD=[0,0];for(let i=0;i<=K;i++){let fi=16+i*stride,tNow=i*h;t.push(tNow);xx.push(truth[fi]);yy.push(cf[i*stride]);obs.push(observed[fi]);let va=(observed[fi]-observed[fi-stride])/h;let times=[],vals=[];for(let j=N-1;j>=0;j--){times.push(-j*h);vals.push(observed[fi-j*stride])}let mt=-.05,mp=vals.reduce((s,v)=>s+v,0)/N;let vb=times.reduce((s,tt,j)=>s+(tt-mt)*vals[j],0)/times.reduce((s,tt)=>s+(tt-mt)**2,0);aV.push(va);bV.push(vb);fit.push({times,vals,intercept:mp-vb*mt});let xr=[observed[fi],lab.arm==='A'?va:vb];recs.push(xr);D.push(prevD);delta.push(sub(yy[i],xx[i]));ests.push(add(xr,prevD));errs.push({r:sub(xr,xx[i]),s:sub(prevD,delta[i]),e:sub(ests[i],yy[i])});if(i<K){let u=a(Math.floor(i*stride/16)*.1);prevD=sub(rk(add(xr,prevD),tNow,h,u+(i*stride<160?lab.push:0),zero,lab.cubic),rk(xr,tNow,h,u,zero,lab.cubic))}}
-return{t,xx,yy,obs,aV,bV,fit,recs,ests,D,delta,errs,truth,observed,stride,h,N,K,a,d};}
 function syncLab(){ $('labH').value=lab.hi;$('labNoise').value=lab.ni;$('push').value=lab.push;$('pushValue').textContent=lab.push.toFixed(2);setGroup('labArm',lab.arm);setGroup('dynamics',lab.cubic);$('seedLabel').textContent='Demo seed '+lab.seed;}
-function recompute(keepTime=true){let old=sim?lab.idx/sim.K:1;pause();sim=compute();lab.idx=keepTime?Math.round(old*sim.K):sim.K;$('time').max=sim.K;syncLab();renderLab();}
+function recompute(keepTime=true){let old=sim?lab.idx/sim.K:1;pause();sim=compute(lab);lab.idx=keepTime?Math.round(old*sim.K):sim.K;$('time').max=sim.K;syncLab();renderLab();}
 function pause(){lab.playing=false;if(raf)cancelAnimationFrame(raf);raf=0;$('play').textContent='Play'}
 function timeSet(idx){lab.idx=clamp(Math.round(idx),0,sim.K);renderLab()}
 function animate(ts){if(!lab.playing)return;if(!lastFrame){lastFrame=ts;lastProgress=lab.idx;}let pos=lastProgress+(ts-lastFrame)*sim.K/6000;if(pos>=sim.K){timeSet(sim.K);pause();return}if(Math.floor(pos)!==lab.idx)timeSet(Math.floor(pos));raf=requestAnimationFrame(animate)}
