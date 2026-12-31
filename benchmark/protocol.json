@@ -1,0 +1,14 @@
+{
+  "question": "Does a reduction in state reconstruction error imply a reduction in intervention-effect error in this synthetic oscillator?",
+  "exploratory_seeds": [101,202,303,404,505,606,707,808],
+  "followup": {"first_seed": 92001, "count": 64},
+  "sampling_indices": [0,2,4],
+  "noise_indices": [0,2,4],
+  "pushes": [0.25,0.5,1],
+  "cubic": 1,
+  "aggregation": "RMS Euclidean state error across K+1 times, then equal-weight mean over 27 cells per seed, then over seeds. Compare OLS minus backward for each metric.",
+  "interval": "Resample whole paired follow-up seeds with replacement 10000 times. Use sorted zero-based ranks 250 and 9749, PRNG seed 7719.",
+  "decision": "Report a mean ranking reversal only if the state-error interval is strictly below zero and the effect-error interval strictly above zero. Otherwise report unresolved. Retain both outcomes.",
+  "descriptive_controls": ["zero effect", "analytic linear response", "nonlinear open loop with initial OLS state and observed actions, no wind"],
+  "ties": "A descriptive reversal in a single cell requires both differences to exceed 1e-12 in their respective directions."
+}

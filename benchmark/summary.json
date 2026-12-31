@@ -1,0 +1,51 @@
+{
+  "exploratory": {
+    "seeds": 8,
+    "cells": 216,
+    "cell_reversals": 21,
+    "means": {
+      "state_backward": 0.1720062254086272,
+      "state_ols": 0.04189133889458214,
+      "effect_backward": 8.355206715727309e-05,
+      "effect_ols": 9.127257668041309e-05,
+      "zero": 0.2687985165030812,
+      "linear": 0.022140151569032065,
+      "open_loop": 0.010077878965785976
+    },
+    "ols_minus_backward": [
+      -0.13011488651404504,
+      7.720509523140003e-06
+    ]
+  },
+  "followup": {
+    "seeds": 64,
+    "cells": 1728,
+    "cell_reversals": 185,
+    "means": {
+      "state_backward": 0.1777602707303497,
+      "state_ols": 0.0465421156104264,
+      "effect_backward": 0.00012871348721840367,
+      "effect_ols": 0.00013981048174403142,
+      "zero": 0.2663294391448983,
+      "linear": 0.03619180245513457,
+      "open_loop": 0.016325483222214266
+    },
+    "ols_minus_backward": [
+      -0.1312181551199233,
+      1.1096994525627738e-05
+    ],
+    "state_interval": [
+      -0.13333290869350195,
+      -0.12904610791675827
+    ],
+    "effect_interval": [
+      8.375377580100844e-06,
+      1.4419965675141587e-05
+    ],
+    "decision": "mean reversal"
+  },
+  "sha256": {
+    "protocol.json": "9e9adfa670402554da5f9da404eae9f35d5438286c1dd67bb802c3843dcdd18f",
+    "results.csv": "93535ec23661cd5a1af4fc4385c5cc4662aca5578ff0ec3e046bb863012be9a4"
+  }
+}
