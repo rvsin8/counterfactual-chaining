@@ -6,7 +6,7 @@
 
 Download [demo/index.html](demo/index.html) and open it in a modern browser. It needs no install, server, or network. Try the linear and noisy presets, scrub the timeline, then generate a fresh synthetic world.
 
-This is the runnable illustrative part of the teaching lab, not the original experiment or a paper reproduction package. It includes no manuscript results or confirmatory run data. The embedded code was exercised in a Node DOM harness; physical-device interaction was not verified.
+The [paired simulation study](benchmark/README.md) adds 1,944 scenarios to this lab. Across 64 fresh seeds, a better estimate of the original state had a slightly worse mean estimate of the intervention effect. This is a new synthetic study. The original manuscript experiment and physical-device interaction remain unverified.
 
 ## Maintain the offline demo
 
